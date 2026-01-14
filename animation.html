@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Character Animation Engine</title>
+<style>
+    body {
+        margin: 0;
+        background: #111;
+        overflow: hidden;
+    }
+    canvas {
+        display: block;
+        background: linear-gradient(#87CEEB, #4CAF50);
+    }
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<script>
+// ================== CANVAS SETUP ==================
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+// ================== INPUT ==================
+const keys = {};
+window.addEventListener("keydown", e => keys[e.key] = true);
+window.addEventListener("keyup", e => keys[e.key] = false);
+
+// ================== CHARACTER ==================
+const player = {
+    x: canvas.width / 2,
+    y: canvas.height - 200,
+    vx: 0,
+    vy: 0,
+    onGround: true,
+    direction: 1,
+    state: "idle",
+    frame: 0
+};
+
+const gravity = 0.8;
+const speed = 4;
+const jumpForce = -15;
+
+// ================== UPDATE ==================
+function update() {
+
+    // Movement
+    if (keys["a"]) {
+        player.vx = -speed;
+        player.direction = -1;
+        player.state = "walk";
+    } 
+    else if (keys["d"]) {
+        player.vx = speed;
+        player.direction = 1;
+        player.state = "walk";
+    } 
+    else {
+        player.vx *= 0.8;
+        if (player.onGround) player.state = "idle";
+    }
+
+    // Jump
+    if (keys[" "] && player.onGround) {
+        player.vy = jumpForce;
+        player.onGround = false;
+        player.state = "jump";
+    }
+
+    // Physics
+    player.vy += gravity;
+    player.x += player.vx;
+    player.y += player.vy;
+
+    // Ground collision
+    if (player.y >= canvas.height - 120) {
+        player.y = canvas.height - 120;
+        player.vy = 0;
+        player.onGround = true;
+    }
+
+    // Animation frame
+    player.frame += 0.2;
+}
+
+// ================== DRAW CHARACTER ==================
+function drawCharacter() {
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.scale(player.direction, 1);
+
+    // Head
+    ctx.beginPath();
+    ctx.arc(0, -60, 15, 0, Math.PI * 2);
+    ctx.fillStyle = "#FFDAB9";
+    ctx.fill();
+
+    // Body
+    ctx.strokeStyle = "#000";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(0, -45);
+    ctx.lineTo(0, 10);
+    ctx.stroke();
+
+    // Arms animation
+    let armSwing = 0;
+    if (player.state === "walk") {
+        armSwing = Math.sin(player.frame) * 20;
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(0, -35);
+    ctx.lineTo(-20, -15 + armSwing);
+    ctx.moveTo(0, -35);
+    ctx.lineTo(20, -15 - armSwing);
+    ctx.stroke();
+
+    // Legs animation
+    let legSwing = 0;
+    if (player.state === "walk") {
+        legSwing = Math.sin(player.frame) * 25;
+    }
+    if (player.state === "jump") {
+        legSwing = 10;
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(0, 10);
+    ctx.lineTo(-15, 40 + legSwing);
+    ctx.moveTo(0, 10);
+    ctx.lineTo(15, 40 - legSwing);
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+// ================== DRAW ==================
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Ground
+    ctx.fillStyle = "#3E8E41";
+    ctx.fillRect(0, canvas.height - 80, canvas.width, 80);
+
+    drawCharacter();
+}
+
+// ================== GAME LOOP ==================
+function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
